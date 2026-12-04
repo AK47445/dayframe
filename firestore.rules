@@ -1,0 +1,82 @@
+rules_version = '2';
+// Dayframe security rules.
+// Paste into Firebase console → Firestore Database → Rules, then click Publish.
+// Each circle has up to 8 members. Only members can see a circle's photos.
+// A circle's ID is the invite secret: anyone signed in who has it can see the
+// circle's name and join while there's room.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function circleData(cid) { return get(/databases/$(database)/documents/circles/$(cid)).data; }
+    function isMember(cid) { return signedIn() && request.auth.uid in circleData(cid).members; }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function namesOnlyChangedFor(uid) {
+      return request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([uid]);
+    }
+
+    match /circles/{cid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.keys().hasOnly(['name', 'emoji', 'ownerId', 'members', 'memberNames', 'createdAt']);
+
+      allow update: if signedIn() && (
+        // Join with an invite link
+        ( !(request.auth.uid in resource.data.members)
+          && resource.data.members.size() < 8
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+          && onlyChanged(['members', 'memberNames'])
+          && namesOnlyChangedFor(request.auth.uid) )
+        ||
+        // Leave (the person who started it deletes the circle instead)
+        ( request.auth.uid in resource.data.members
+          && request.auth.uid != resource.data.ownerId
+          && request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet())
+          && onlyChanged(['members', 'memberNames'])
+          && namesOnlyChangedFor(request.auth.uid) )
+        ||
+        // Owner: rename or remove people
+        ( request.auth.uid == resource.data.ownerId
+          && request.auth.uid in request.resource.data.members
+          && resource.data.members.toSet().hasAll(request.resource.data.members.toSet())
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40
+          && onlyChanged(['name', 'members', 'memberNames']) )
+      );
+
+      allow delete: if signedIn() && request.auth.uid == resource.data.ownerId;
+
+      match /entries/{eid} {
+        allow read: if isMember(cid);
+        allow create: if isMember(cid)
+          && request.resource.data.addedBy == request.auth.uid
+          && request.resource.data.caption is string
+          && request.resource.data.caption.size() <= 80;
+        allow update: if isMember(cid)
+          && resource.data.addedBy == request.auth.uid
+          && onlyChanged(['caption'])
+          && request.resource.data.caption.size() <= 80;
+        allow delete: if signedIn()
+          && (resource.data.addedBy == request.auth.uid || request.auth.uid == circleData(cid).ownerId);
+      }
+
+      match /images/{iid} {
+        allow read: if isMember(cid);
+        allow create: if isMember(cid)
+          && request.resource.data.addedBy == request.auth.uid
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 1000000;
+        allow delete: if signedIn()
+          && (resource.data.addedBy == request.auth.uid || request.auth.uid == circleData(cid).ownerId);
+      }
+    }
+  }
+}
