@@ -18,7 +18,7 @@ Use a **new** Firebase project. Don't reuse the OnlyUs one, so your private app 
 4. **Build → Firestore Database → Create database.** Choose a location near your users (for example `nam5 (United States)`) and **Start in production mode**.
 5. **Firestore → Rules.** Replace everything with the contents of `firestore.rules` from this folder, then click **Publish**.
 6. **Project settings (gear icon) → General → Your apps → Web (`</>`)**. Register an app called `Dayframe` (leave Hosting unchecked) and copy the `firebaseConfig` values.
-7. Paste those values into `dayframe/firebase-config.js`, then commit and push. They're safe to make public, because the rules protect the data.
+7. Paste those values into `firebase-config.js`, then commit and push. They're safe to make public, because the rules protect the data.
 
 ## Free plan limits (roughly)
 
