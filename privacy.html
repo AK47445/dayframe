@@ -19,12 +19,22 @@
   p,li{color:var(--steel)}
   strong{color:var(--ink)}
   .updated{font-size:14px}
+
+  /* light / dark switch */
+  .theme-btn{display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;padding:0}
+  .theme-btn:hover{background:rgba(127,127,127,.12)}
+  .theme-btn svg{width:18px;height:18px}
+  .theme-btn .sun{display:none}
+  html[data-theme="dark"] .theme-btn .sun{display:block}
+  html[data-theme="dark"] .theme-btn .moon{display:none}
+  html[data-theme="dark"]{color-scheme:dark}
+  .toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <main>
-  <a class="back" href="./">← Back to Dayframe</a>
+  <div class="toprow"><a class="back" href="./">← Back to Dayframe</a><button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/></svg></button></div>
   <h1>Privacy &amp; terms</h1>
   <p class="updated">Last updated December 1, 2026</p>
 
@@ -63,5 +73,6 @@
   <h2>Questions or problems</h2>
   <p>Email <a href="mailto:ayanthekhan123@gmail.com">ayanthekhan123@gmail.com</a> to ask a question, report something, or have your data deleted.</p>
 </main>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;var r=document.documentElement;function sync(){var d=r.getAttribute('data-theme')==='dark';b.setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme');}sync();b.addEventListener('click',function(){var n=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(e){}sync();window.dispatchEvent(new Event('themechange'));});})();</script>
 </body>
 </html>
